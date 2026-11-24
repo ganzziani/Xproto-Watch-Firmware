@@ -3,6 +3,13 @@ Xproto-Watch
 
 The project is developed using Microchip Studio 7 and the Native AVR 8-Bit Toolchain.
 
+Why use the Native toolchain (avr-gcc 5.4.0) rather than a newer GCC:
+
+- Speed: the oscilloscope main loop runs 1-5% faster with 5.4; GCC 15 is no faster at -O2.
+- The T flag: the firmware keeps the watch's AM/PM in the CPU's T bit. GCC 15 uses T as scratch in more places, which would corrupt AM/PM.
+- GCC 15.2 generates different code with and without debug info unless built with -mno-fuse-move2 (GCC PR 127188).
+- GCC 15 saves only about 1.3% of flash, which does not outweigh the above.
+
 The Oscilloscope Watch has all the features of a modern watch (time, calendar, alarm, etc...) combined with all the features of the popular Xprotolab (Oscilloscope, Waveform Generator, Logic Analyzer, Protocol Sniffer, Frequency Counter). The Xprotolab has been featured in several other online magazines, such as Hack a Day. and Elektor.
 
 Features:

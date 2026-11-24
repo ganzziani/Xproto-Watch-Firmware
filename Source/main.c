@@ -220,10 +220,18 @@ int main(void) {
                         USB.CTRLA = 0;
                         OSC.CTRL &= ~OSC_RC32MEN_bm;
                         eeprom_read_block(NOW, &EE_saved_time, sizeof(Type_Time));   // Load latest known date and time
-                        if(NowHour>=12) {
-                            SET();                              // Set T bit
-                            if(tempCNTF>TCF0.CNT) {             // Midnight passed while in MSO
-                                CLT();                          // It should be morning
+                        // Rebuild the T bit (AM/PM): compiled code and libgcc use T as
+                        // scratch, so MSO() leaves it undefined. Interrupts off, so the
+                        // 12-hour toggle cannot land between the test and the write.
+                        cli();
+                        CLT();                                  // Morning
+                        uint8_t wrapped = tempCNTF>TCF0.CNT;    // 12 hours passed while in MSO
+                        if(NowHour<12) {
+                            if(wrapped) SET();                  // Noon passed: afternoon
+                        }
+                        else {
+                            if(!wrapped) SET();                 // Still afternoon
+                            else {                              // Midnight passed: morning
                                 NowWeekDay++;                   // Update weekday
                                 if(NowWeekDay>=7) NowWeekDay=0;
                                 NowDay++;                       // Update day
@@ -237,7 +245,7 @@ int main(void) {
                                 }
                             }
                         }
-                        GetTimeTimer();                         // Sync variables from TCF0
+                        GetTimeTimer();                         // Sync variables from TCF0, sei()
                         WatchBits = 0;
                         MStatus = 0;
                         WSettings = eeprom_read_byte(&EE_WSettings);    // Load Watch settings
