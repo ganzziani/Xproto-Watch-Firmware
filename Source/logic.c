@@ -489,6 +489,11 @@ ISR(PORTC_INT0_vect, ISR_NAKED) {     // I2C: SCL rose
     "     push  r25"                  "\n\t"
     "     in    r25, %[sreg]"         "\n\t"
     "     push  r25"                  "\n\t"
+    // An SDA fall still pending at this SCL rise came while SCL was low: a data
+    // change, not a START. Its INT1 must not run now, with SCL high: behind the ACK
+    // path it would, and restart the byte (the fall is ~1 bit before this rise)
+    "     ldi   r25, 2"               "\n\t"
+    "     sts   %[intf], r25"         "\n\t"   /* PORTC.INTFLAGS = INT1IF */
     "     lds   r25, %[acc]"          "\n\t"
     "     tst   r25"                  "\n\t"
     "     breq  5f"                   "\n\t"   /* the ACK clock */
@@ -524,13 +529,14 @@ ISR(PORTC_INT0_vect, ISR_NAKED) {     // I2C: SCL rose
     "     sts   %[dmaa], r25"         "\n\t"
     "     rjmp  1b"                   "\n\t"
     // the ACK clock (SDA low = ACK): the byte's address and ACK flags, two bits per
-    // byte, MSB first, four bytes to an addr_ack[] byte, wrapping with the DMA
+    // byte, MSB first, four bytes to an addr_ack[] byte, wrapping with the DMA. Only
+    // this byte's two bits are cleared and set: after a wrap the rest of its addr_ack
+    // byte still holds the flags of three older bytes in the buffer. A single sniff
+    // stops after the flags of the byte that filled it (CH1 turns itself off on it)
     "5:   push  r23"                  "\n\t"
     "     push  r26"                  "\n\t"
     "     push  r27"                  "\n\t"
-    "     lds   r25, %[dmaa]"         "\n\t"
-    "     sbrs  r25, 7"               "\n\t"   /* CH1 off: a single sniff is full */
-    "     rjmp  7f"                   "\n\t"
+    "     bst   r24, 0"               "\n\t"   /* T = SDA: 1 = NACK */
     "     lds   r26, %[ptr]"          "\n\t"
     "     lds   r27, %[ptr]+1"        "\n\t"
     "     lds   r23, %[pos]"          "\n\t"
@@ -543,13 +549,15 @@ ISR(PORTC_INT0_vect, ISR_NAKED) {     // I2C: SCL rose
     "     brne  2f"                   "\n\t"
     "     ldi   r26, lo8(%[aa])"      "\n\t"
     "     ldi   r27, hi8(%[aa])"      "\n\t"
-    "2:   ldi   r25, 0"               "\n\t"
-    "     st    X, r25"               "\n\t"
-    "     sts   %[ptr], r26"          "\n\t"
+    "2:   sts   %[ptr], r26"          "\n\t"
     "     sts   %[ptr]+1, r27"        "\n\t"
     "     ldi   r23, 0x80"            "\n\t"
     "6:   ld    r25, X"               "\n\t"
-    "     bst   r24, 0"               "\n\t"   /* T = SDA: 1 = NACK */
+    "     mov   r24, r23"             "\n\t"
+    "     lsr   r24"                  "\n\t"
+    "     or    r24, r23"             "\n\t"   /* this byte's two bits */
+    "     com   r24"                  "\n\t"
+    "     and   r25, r24"             "\n\t"   /* cleared: an old byte's, after a wrap */
     "     lds   r24, %[first]"        "\n\t"
     "     sbrc  r24, 0"               "\n\t"
     "     or    r25, r23"             "\n\t"   /* an address */
@@ -563,6 +571,9 @@ ISR(PORTC_INT0_vect, ISR_NAKED) {     // I2C: SCL rose
     "     sts   %[first], r25"        "\n\t"
     "     ldi   r25, 1"               "\n\t"
     "     sts   %[acc], r25"          "\n\t"
+    "     lds   r25, %[dmaa]"         "\n\t"
+    "     sbrs  r25, 7"               "\n\t"   /* CH1 off: this byte filled a single sniff */
+    "     rjmp  7f"                   "\n\t"
     "8:   pop   r27"                  "\n\t"
     "     pop   r26"                  "\n\t"
     "     pop   r23"                  "\n\t"
@@ -576,6 +587,7 @@ ISR(PORTC_INT0_vect, ISR_NAKED) {     // I2C: SCL rose
       [gpb] "I" (_SFR_IO_ADDR(GPIOB)), [stp] "I" (stop),
       [acc] "i" (&T.LOGIC.i2c_acc), [first] "i" (&T.LOGIC.i2c_first), [byte] "i" (&T.LOGIC.i2c_byte),
       [dmaa] "i" (_SFR_MEM_ADDR(DMA_CH1_CTRLA)), [intc] "i" (_SFR_MEM_ADDR(PORTC_INTCTRL)),
+      [intf] "i" (_SFR_MEM_ADDR(PORTC_INTFLAGS)),
       [ptr] "i" (&T.LOGIC.addr_ack_ptr), [pos] "i" (&T.LOGIC.addr_ack_pos),
       [aa] "i" (T.LOGIC.data.I2C.addr_ack), [aaend] "i" (T.LOGIC.data.I2C.addr_ack + BUFFER_I2C/4)
     );
@@ -602,6 +614,9 @@ ISR(PORTC_INT1_vect, ISR_NAKED) {
     "     sbrc  r25, 7"               "\n\t"   /* SCK (PC7) in the mask: SPI */
     "     rjmp  30f"                  "\n\t"
     "     sbrs  r24, 1"               "\n\t"   /* I2C: SCL low, a data change */
+    "     rjmp  39f"                  "\n\t"
+    "     lds   r25, %[intf]"         "\n\t"   /* SCL high, but its rise not served yet: */
+    "     sbrc  r25, 0"               "\n\t"   /* SDA fell before it, a data change */
     "     rjmp  39f"                  "\n\t"
     "     ldi   r25, 1"               "\n\t"   /* SCL high: a (repeated) START */
     "     sts   %[acc], r25"          "\n\t"
@@ -695,7 +710,8 @@ ISR(PORTC_INT1_vect, ISR_NAKED) {
     : [vin] "I" (_SFR_IO_ADDR(VPORT2_IN)), [sreg] "I" (_SFR_IO_ADDR(SREG)),
       [gpa] "I" (_SFR_IO_ADDR(GPIOA)), [gpb] "I" (_SFR_IO_ADDR(GPIOB)), [stp] "I" (stop),
       [i1mask] "i" (_SFR_MEM_ADDR(PORTC_INT1MASK)), [aap] "i" (&T.LOGIC.addr_ack_pos),
-      [acc] "i" (&T.LOGIC.i2c_acc), [first] "i" (&T.LOGIC.i2c_first)
+      [acc] "i" (&T.LOGIC.i2c_acc), [first] "i" (&T.LOGIC.i2c_first),
+      [intf] "i" (_SFR_MEM_ADDR(PORTC_INTFLAGS))
     );
 }
 
