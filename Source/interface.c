@@ -49,12 +49,15 @@ uint8_t ProcessCommand(uint8_t Command, uint8_t usb) {
     uint8_t index,value;
     const USB_Request_Header_t* req = (void *) ep0_buf_out;
     OFFGRN();   // In case the LED was on
-   if(usb) { 
-        if(Command=='K') {
+#ifdef TESTFIXTURE
+    if(usb) {
+        if(Command=='K') {  // Simulate key press
             if(!(req->wValue & 0x0100)) KeyInput(lobyte(req->wValue));
             p=(uint8_t *)&Misc; for(; i<4; i++) ep0_buf_in[i]=*p++;   // GPIOC..F
             return 4;
         }
+        // 'r'  wIndex = address, wValue = count (1..64)  ->  Read data space (SRAM, I/O)
+        // 'R'  wIndex = offset,  wValue = count (1..64)  ->  Read EEPROM
         if(Command=='r' || Command=='R') {
             uint16_t a = req->wIndex;
             n = lobyte(req->wValue);
@@ -64,6 +67,7 @@ uint8_t ProcessCommand(uint8_t Command, uint8_t usb) {
             return n;
         }
     }
+#endif
     switch(Command) {
         case 'a':   // Send firmware version
             p = (uint8_t *)(VERSION+3);

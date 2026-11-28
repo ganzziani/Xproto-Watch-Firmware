@@ -492,7 +492,7 @@ void MSO(void) {
                 TCC1.CNT = 0;                   // TCC1 will count the post trigger samples
                 TCC1.INTFLAGS = 0x01;           // Clear overflow flag
                 Tpost = M.Tpost;                // Load number of samples to acquire after trigger
-                if(SR>0) Tpost=Tpost<<1;     // Oversample is x2 at Srate 1 and above
+                if(SR>0) Tpost=Tpost<<1;        // Oversample is x2 at Srate 1 and above
                 // Can't stop the ADC fast enough, so compensate
                 if(SR==0) Tpost-=8;
                 else if(SR==1) Tpost-=5;
@@ -572,7 +572,7 @@ void MSO(void) {
                 ADCB.CTRLB = 0x14;          // signed mode, no free run, 8 bit
                 EP1Hold();                  // Avoid torn buffer during ongoing transmission
                 // capture one last sample set
-                T.SCOPE.DC.frame++;                 // Increase frame counter
+                T.SCOPE.DC.frame++;         // Increase frame counter
                 _delay_us(80);              // Wait to process ADC pipeline
                 clrbit(MStatus, triggered);
                 TCC1.CTRLA = 0;             // Stop post trigger counter
@@ -2956,7 +2956,8 @@ void Apply(void) {
     TCC1.CTRLA = 0;
     TCC1.CTRLB = 0;
     // TCC0 controls the auto trigger and auto key repeat
-    if(MFFT>=0x20 ||                                       // Not in Meter mode, or
+    // Watch TCC0 holds the freq-counter capture
+    if(MFFT>=0x20 ||                                      // Not in Meter mode, or
     ((testbit(MStatus,vdc) && !testbit(MStatus,vp_p)) ||  // VDC or VPP, but not both
     (!testbit(MStatus,vdc) &&  testbit(MStatus,vp_p)))) { // Don't modify during frequency counter
         TCC0.CTRLA = 0x0F;      // Event CH7: 40.96 ms period - 24.4140625 Hz

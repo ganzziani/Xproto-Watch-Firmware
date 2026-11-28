@@ -1,7 +1,7 @@
 Xproto-Watch
 ============
 
-The project is developed using Microchip Studio 7 and the Native AVR 8-Bit Toolchain.
+The project is developed using Microchip Studio 7 and the **Native AVR 8-Bit Toolchain** (avr-gcc 5.4.0).
 
 Why use the Native toolchain (avr-gcc 5.4.0) rather than a newer GCC:
 
