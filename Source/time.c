@@ -277,9 +277,12 @@ void Watch(void) {
                 }
             }
             GetTimeTimer();                 // Update time variables before checking alarms and drawing
-            if(AlarmHour==NowHour && AlarmMinute==NowMinute && testbit(MStatus, alarm_on)) {
+            // An alarm rings for one minute: from its second s to second s of the next
+            // minute (regular alarms have s = 0, so they ring for their own minute)
+            if((AlarmHour==NowHour && AlarmMinute==NowMinute && testbit(MStatus, alarm_on)) ||
+               (testbit(MStatus, sound_on) && NowSecond < T.TIME.AlarmSecond)) {
                 // The minute redraw lands here and sets SecTimeout, so we redraw every second
-                // within the alarm minute: ring within 2s of the alarm's second (0 for regular alarms)
+                // within the alarm minute: ring within 2s of the alarm's second
                 if(!testbit(MStatus, sound_on) && (uint8_t)(NowSecond - T.TIME.AlarmSecond) <= 1) {
                     setbit(MStatus, sound_on);
                     if(testbit(MStatus, countdwn))  // One-time alarm is consumed
@@ -625,6 +628,7 @@ void CountDown(void) {
     eeprom_read_block(&a, &EE_Alarms[TOTAL_ALARMS-1], sizeof(Type_Alarm));
     uint8_t start = (a.active == 0x80);     // Resume a countdown left running
     clrbit(MStatus, goback);
+    clrbit(MStatus, temp_bit);              // temp_bit: the expired countdown is ringing
     do {
         GetTimeTimer();
         if(start) {                         // Remaining = target - now
@@ -638,12 +642,17 @@ void CountDown(void) {
             if(!(hour | minute | second)) { // Countdown expired
                 start = 0;
                 ClearCountdown();
-                Sound(TuneAlarm0);          // Beep
+                setbit(MStatus, temp_bit);  // Ring until a key is pressed
             }
         }
         if(testbit(Misc,userinput)) {
             clrbit(Misc, userinput);
             timeout=240;
+            if(testbit(MStatus, temp_bit)) {    // Any key only silences the alarm
+                clrbit(MStatus, temp_bit);
+                SoundOff();
+                Buttons = 0;
+            }
             if(testbit(Buttons,KUR)) {          // START / STOP
                 if(start) {                     // Stop and cancel the countdown alarm
                     start = 0;
@@ -696,7 +705,12 @@ void CountDown(void) {
         printN11x21(82, 0, second, 2);
         dma_display();
         WaitDisplay();                  // Double buffering not needed in countdown (slow refresh rate)
-        if(TCD1.CTRLA==0) SLP();        // Sleep
+        if(TCD1.CTRLA==0) {             // No tune playing
+            if(testbit(MStatus, temp_bit)) {    // Ringing: repeat the tune
+                Sound(TuneAlarm0);
+                timeout=240;            // A tune lasts far less than 240 loops
+            } else SLP();               // Sleep
+        }
     } while(!testbit(MStatus, goback));
     clrbit(MStatus, goback);
 }
