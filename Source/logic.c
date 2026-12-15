@@ -261,7 +261,7 @@ void Sniff(void) {
 		if((endpoints[1].in.STATUS & USB_EP_TRNCOMPL0_bm)) {
     		endpoints[1].in.AUXDATA = 0;				// New transfer must clear AUXDATA
            	endpoints[1].in.DATAPTR = (uint16_t)T.LOGIC.data.decoded + 640*part;
-    		endpoints[1].in.CNT = (part<3) ? 640 : 649;
+    		endpoints[1].in.CNT = (part<3) ? 640 : 649;	// Last part includes metadata
     		endpoints[1].in.STATUS &= ~(USB_EP_TRNCOMPL0_bm | USB_EP_BUSNACK0_bm | USB_EP_OVF_bm);
             part = (part+1) & 3;
 		}

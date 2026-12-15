@@ -41,7 +41,7 @@ const uint16_t slowcnt[11] PROGMEM = { 1,2,4,8,20,40,80,200,400,800,2000 };
 
 /* Clock Timer table:
 // TCE1 freq = fPER / (N(CCA+1)) = 32M / (2(CCA+1))
-// Slow sampling: TCE1 = 1600 Hz (Srate 11) or 1280 Hz, sample rate = TCE0 freq / slowcnt
+// Slow sampling: TCE1 = 1600 Hz (Srate 11) or 1280 Hz, sample rate = TCE1 freq / slowcnt
 rate SCOPE SETTING  Min. F      Max.F     S/s  Oversample ADCCLK  PRESCALE TCE1 slowcnt  Method
 0       8 uS/div   7812.50Hz     1 MHz     2M      x1     2 MHz     16     x     x       DMA ADC free run
 1      16 uS/div   3906.25Hz   500 kHz     1M      x2     2 MHz     16     x     x       DMA ADC free run
@@ -71,7 +71,7 @@ rate SCOPE SETTING  Min. F      Max.F     S/s  Oversample ADCCLK  PRESCALE TCE1 
 // In PROGMEM: this table is 14 bytes, which used to be the whole .data section (SRAM)
 const uint16_t milivolts[7] PROGMEM = { 1000,  500,  250,  125, 62500, 31250, 15625 };
 
-// Maximum Frequency * 100000
+// Frequency scale: sample rate * 100 (Srate 0..6, kHz) or * 100000 (Srate 7..21, Hz)
 const uint32_t freqval[22] PROGMEM = {
     // Kilo Hertz
     200000000,100000000,50000000,25000000,12500000,6250000,3200000,
@@ -461,7 +461,7 @@ void MSO(void) {
             SaveEE();   // Remember that we are now out of sniffer mode
         }
         if(testbit(Misc,keyrep)) {  // Repeat key or long press
-            if(testbit(Buttons,K1) && testbit(MStatus,stop)) AutoSet();     // Long press KA -> Autoset
+            if(testbit(Buttons,K1) && testbit(MStatus,stop)) AutoSet();     // Long press K1 -> Autoset
             if (testbit(Buttons,KUR) || testbit(Buttons,KUL)) {            // Waveform navigation
                 setbit(Misc, userinput);
             }
@@ -1831,7 +1831,7 @@ checknext:
                     if(testbit(Buttons,K3)) { if(M.Sweep2<255) M.Sweep2++; }
                 break;
                 case MHPOS:     // Stop - Horizontal Scroll
-                    if(testbit(Buttons,K2) && testbit(Buttons,K3)) M.HPos = 64;   // KB and KC pressed simultaneously
+                    if(testbit(Buttons,K2) && testbit(Buttons,K3)) M.HPos = 64;   // K2 and K3 pressed simultaneously
                     else {
                         if(testbit(Buttons,K1)) {   // Start acquisition
                             clrbit(MStatus, stop);
@@ -2642,9 +2642,9 @@ static inline void Measurements(void) {
         oldch0=ADCA.CH0.CTRL;
         oldch1=ADCB.CH0.CTRL;
         ADCA.CTRLB = 0x10;          // signed mode, no free run, 12 bit right adjusted
-        ADCA.PRESCALER = 0x07;      // Prescaler 512 (125kHZ ADC clock)
+        ADCA.PRESCALER = 0x07;      // Prescaler 512 (62.5kHZ ADC clock)
         ADCB.CTRLB = 0x10;          // signed mode, no free run, 12 bit right adjusted
-        ADCB.PRESCALER = 0x07;      // Prescaler 512 (125kHZ ADC clock)
+        ADCB.PRESCALER = 0x07;      // Prescaler 512 (62.5kHZ ADC clock)
         uint8_t i=0;
         do {
             ADCA.CH0.CTRL     = 0x83;   // Start conversion, Differential input with gain
@@ -3061,7 +3061,7 @@ static void SlowSamplingOn(void) {
     TCE1.INTCTRLA = TC_OVFINTLVL_MED_gc;  // Enable the slow sampling interrupt
 }
 
-// Slow sampling control - 640Hz or 1600Hz
+// Slow sampling control - 1280Hz or 1600Hz
 ISR(TCE1_OVF_vect) {
     uint8_t mul,chd,ch1,ch2,sch1,sch2;
     uint8_t ou8CursorX,ou8CursorY;

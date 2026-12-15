@@ -61,8 +61,8 @@ const NVMVAR FLM PROGMEM = {    // Flash Copy
     128,    //  Tpost;          // Post Trigger
     0,      //  Tsource;        // Trigger source
     128,    //  Tlevel;         // Trigger Level
-    160,    //  Window1;        // Window Trigger low level 1
-    96,     //  Window2;        // Window Trigger high level 2
+    160,    //  Window1;        // Window Trigger high level 1
+    96,     //  Window2;        // Window Trigger low level 2
     24,     //  Ttimeout        // 1.024 second timeout
     -32,    //  CH1pos;         // Channel 1 position
     +32,    //  CH2pos;         // Channel 2 position
@@ -93,8 +93,8 @@ NVMVAR EEMEM EEM = {            // EEMEM Copy
     128,    //  Tpost;          // Post Trigger
     0,      //  Tsource;        // Trigger source
     128,    //  Tlevel;         // Trigger Level
-    160,    //  Window1;        // Window Trigger low level 1
-    96,     //  Window2;        // Window Trigger high level 2
+    160,    //  Window1;        // Window Trigger high level 1
+    96,     //  Window2;        // Window Trigger low level 2
     24,     //  Ttimeout        // 1.024 second timeout
     -32,    //  CH1pos;         // Channel 1 position
     +32,    //  CH2pos;         // Channel 2 position

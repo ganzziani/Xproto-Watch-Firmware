@@ -39,15 +39,14 @@
 	    USARTD0 for Display
 	    USARTC0 for Sniffer
 	RAM:
-	    1024:   Display buffer
-         128:   Endpoint0 out + in
-         128:   Endpoint1 out + in
-         768:   CH1+CH2+CHD Data
-         256:   AWG Buffer
-          31:   M
-		1536:   Temp (FFT, logic sniffer)
-        -----
-        3871    Total + plus some global variables
+	    4616:   Disp_send (two 2304-byte display buffers + setup/pointers)
+	    7437:   T (shared scope/AWG/logic/time/game buffers)
+	     256:   AWGBuffer
+	     128:   ep0_buf_in + ep0_buf_out (64 bytes each)
+	      32:   M (saved settings)
+	     216:   game state, USB state, time/moon globals, endpoints, cursors
+	    -----
+	   12685    .bss (+ 50 .data)
     Interrupt Levels:
         TCE1:           High        Slow Sampling
         PORTC_INT1      High        SPI sniffer
