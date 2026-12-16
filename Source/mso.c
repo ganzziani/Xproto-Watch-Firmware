@@ -403,7 +403,7 @@ void MSO(void) {
     int16_t AWGsweepi = 0;      // AWG sweep counter; the range check brings it to Sweep1..Sweep2
     uint8_t AWGspeed = 0;       // AWG sweep increment (M.SWSpeed, or accelerated from it)
     uint8_t lastSWSpeed = 0;    // M.SWSpeed when AWGspeed was last loaded from it
-    uint8_t chdtrigpos;         // Digital channel trigger position
+    uint8_t chdtrigpos = 255;   // Digital channel trigger position (255 = not shown)
 
     LoadEE();                   // Load settings
     
@@ -1595,23 +1595,17 @@ checknext:
                     if(testbit(Buttons,K3)) togglebit(CHDmask, 7);
                 break;
                 case MTSEL1:     // Digital Trigger source
-                    if(testbit(Buttons,K1)) M.Tsource = 10;    // External Trigger
-                    if(testbit(Buttons,K2)) M.Tsource = 2;     // 0
-                    if(testbit(Buttons,K3)) M.Tsource = 3;     // 1
-                    if(!testbit(Buttons,KBL) && (oldsource==M.Tsource)) togglebit(Trigger, trigdir);
-                break;
-                case MTSEL2:     // Digital Trigger source
-                    if(testbit(Buttons,K1)) M.Tsource = 4;     // 2
-                    if(testbit(Buttons,K2)) M.Tsource = 5;     // 3
-                    if(testbit(Buttons,K3)) M.Tsource = 6;     // 4
-                    if(!testbit(Buttons,KBL) && (oldsource==M.Tsource)) togglebit(Trigger, trigdir);                    
-                break;
-                case MTSEL3:     // Digital Trigger source
-                    if(testbit(Buttons,K1)) M.Tsource = 7;     // 5
-                    if(testbit(Buttons,K2)) M.Tsource = 8;     // 6
-                    if(testbit(Buttons,K3)) M.Tsource = 9;     // 7
-                    if(!testbit(Buttons,KBL) && (oldsource==M.Tsource)) togglebit(Trigger, trigdir);                    
-                break;
+                case MTSEL2:
+                case MTSEL3: {
+                    // MTSEL1: EXT TRIG/BIT_0/BIT_1; MTSEL2/3: BIT_2..BIT_7
+                    uint8_t row = Menu - MTSEL1;
+                    uint8_t first = row ? 1 + 3*row : 10;
+                    if(testbit(Buttons,K1)) M.Tsource = first;
+                    if(testbit(Buttons,K2)) M.Tsource = row ? first + 1 : 2;
+                    if(testbit(Buttons,K3)) M.Tsource = row ? first + 2 : 3;
+                    if((Buttons & (_BV(K1)|_BV(K2)|_BV(K3))) && (oldsource==M.Tsource))
+                        togglebit(Trigger, trigdir);
+                } break;
                 case MCHDOPT2:                     // Logic Options 2
                     if(testbit(Buttons,K1)) togglebit(CHDctrl,hexp);     // Parallel
                     if(testbit(Buttons,K2)) togglebit(CHDctrl,hexs);     // Serial
