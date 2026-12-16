@@ -4,8 +4,6 @@
 #include "main.h"
 
 void moveF(void);
-void LoadAWGvars(void);
-void SaveAWGvars(void);
 void BuildWave(void);
 
 // Global AWG variable

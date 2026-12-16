@@ -2747,7 +2747,6 @@ cancelvdc:
         printF(8,5,freqv);          // Print count
         T.SCOPE.Meter.MeterFreq = freqv;
         clrbit(Misc,negative);
-cancelfreq:
         // End
         if(!testbit(MStatus,vdc)) {
             T.SCOPE.adjusting=7;        // First adjusting step

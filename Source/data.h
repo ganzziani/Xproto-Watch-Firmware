@@ -6,8 +6,6 @@
 #include "main.h"
 
 extern const uint32_t Powersof10[];
-extern const char Minustext[];
-extern const char multinv[];
 extern int16_t EEMEM offset16CH1;
 extern int16_t EEMEM offset16CH2;
 extern int8_t EEMEM gain8CH1;

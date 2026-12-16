@@ -10,7 +10,6 @@
 
 #include "LS013B7DH03.h"
 
-#define MENUPULL            0x18        // Menu button Pull down, invert pin
 #define BUFFER_AWG          256         // Buffer size for the AWG output
 #define LCD_LINES           16          // Text lines on the display
 #define BUFFER_SERIAL       1280        // Buffer size for SPI or UART Sniffer
