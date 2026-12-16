@@ -1,0 +1,13 @@
+# Build output (make / Atmel Studio)
+Debug/
+Release/
+oscilloscope-watch.map
+
+# Editor / IDE per-user state
+.vs/
+.vscode/
+.claude/settings.local.json
+
+# Python cache
+__pycache__/
+Debug-*/
